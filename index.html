@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathStar ⭐ — CETIS 68</title>
+<script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0f0c29;--card:#1a1640;--card2:#221e52;--accent:#f7c948;--accent2:#ff6b6b;--accent3:#6bcbff;--accent4:#7fff6b;--text:#f0eaff;--muted:#8b82c4;--radius:22px;--shadow:0 8px 40px rgba(0,0,0,.5);}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:flex-start;justify-content:center;overflow-x:hidden;position:relative;padding-bottom:50px;}
+  .stars{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;}
+  .star{position:absolute;border-radius:50%;background:white;animation:twinkle var(--dur,3s) ease-in-out infinite;opacity:0;}
+  @keyframes twinkle{0%,100%{opacity:0;transform:scale(.5);}50%{opacity:var(--op,.8);transform:scale(1);}}
+  .wrapper{position:relative;z-index:1;width:100%;max-width:620px;padding:18px;}
+  .game-header{text-align:center;margin-bottom:13px;}
+  .logo{font-family:'Fredoka One',cursive;font-size:2.5rem;background:linear-gradient(135deg,var(--accent) 0%,#ff9f43 50%,var(--accent2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;filter:drop-shadow(0 2px 8px rgba(247,201,72,.4));}
+  .tagline{color:var(--muted);font-size:.75rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin-top:3px;}
+  .cel-banner{background:linear-gradient(135deg,rgba(247,201,72,.1),rgba(107,203,255,.1));border:1px solid rgba(247,201,72,.22);border-radius:16px;padding:12px 16px;margin-bottom:14px;text-align:center;}
+  .cel-title{font-family:'Fredoka One',cursive;font-size:1.05rem;background:linear-gradient(90deg,var(--accent),#ff9f43,var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:7px;}
+  .students-grid{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;}
+  .student-chip{background:rgba(107,203,255,.1);border:1px solid rgba(107,203,255,.2);border-radius:99px;padding:3px 11px;font-size:.7rem;font-weight:800;color:var(--accent3);white-space:nowrap;}
+  .card{background:var(--card);border-radius:var(--radius);padding:26px 22px;border:1px solid rgba(255,255,255,.07);box-shadow:var(--shadow);position:relative;overflow:hidden;}
+  .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent3),var(--accent),var(--accent2));}
+  .screen{display:none;}.screen.active{display:block;}
+  .lobby-modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+  .mode-btn{background:var(--card2);border:2px solid rgba(255,255,255,.08);border-radius:18px;padding:22px 14px;text-align:center;cursor:pointer;transition:all .18s;}
+  .mode-btn:hover,.mode-btn:active{border-color:var(--accent);transform:translateY(-2px);}
+  .mode-icon{font-size:2.4rem;display:block;margin-bottom:8px;}
+  .mode-label{font-family:'Fredoka One',cursive;font-size:1.1rem;color:var(--accent);}
+  .mode-sub{font-size:.72rem;color:var(--muted);margin-top:3px;}
+  .field-label{font-size:.68rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:block;}
+  .text-input{width:100%;background:var(--card2);border:2px solid rgba(255,255,255,.1);border-radius:14px;padding:13px 16px;color:var(--text);font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;outline:none;transition:border-color .2s;margin-bottom:12px;}
+  .text-input:focus{border-color:var(--accent3);}
+  .text-input::placeholder{color:var(--muted);}
+  .code-input{font-family:'Fredoka One',cursive;font-size:1.8rem;text-align:center;letter-spacing:8px;text-transform:uppercase;}
+  .btn{width:100%;border:none;border-radius:16px;padding:15px;font-family:'Fredoka One',cursive;font-size:1.1rem;cursor:pointer;transition:all .15s;margin-top:4px;display:block;}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#ff9f43);color:#1a0d00;box-shadow:0 6px 24px rgba(247,201,72,.3);}
+  .btn-primary:hover,.btn-primary:active{transform:translateY(-2px);}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none !important;}
+  .btn-secondary{background:linear-gradient(135deg,var(--accent3),#4fa8e0);color:#051520;}
+  .btn-ghost{background:var(--card2);color:var(--muted);border:1px solid rgba(255,255,255,.08);}
+  .room-code-box{background:var(--card2);border:2px solid var(--accent);border-radius:18px;padding:18px;text-align:center;margin:14px 0;}
+  .rc-label{font-size:.65rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .rc-code{font-family:'Fredoka One',cursive;font-size:3rem;color:var(--accent);letter-spacing:10px;line-height:1;filter:drop-shadow(0 0 12px rgba(247,201,72,.4));}
+  .wp-list{display:flex;flex-direction:column;gap:8px;margin:14px 0;}
+  .wp-row{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:13px;padding:10px 14px;border:1px solid rgba(255,255,255,.06);}
+  .wp-av{font-size:1.4rem;}.wp-nm{flex:1;font-weight:800;}
+  .wp-badge{font-size:.65rem;font-weight:800;padding:3px 9px;border-radius:99px;text-transform:uppercase;}
+  .wp-badge.host{background:rgba(247,201,72,.15);color:var(--accent);}
+  .wp-badge.guest{background:rgba(107,203,255,.15);color:var(--accent3);}
+  .pulse-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent4);animation:pdot 1.2s ease-in-out infinite;margin-right:6px;}
+  @keyframes pdot{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.5);opacity:.5;}}
+  .turn-card{background:var(--card);border-radius:var(--radius);padding:36px 24px;text-align:center;border:1px solid rgba(255,255,255,.07);box-shadow:var(--shadow);position:relative;overflow:hidden;}
+  .turn-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent3),var(--accent),var(--accent2));}
+  .turn-big-av{font-size:4.5rem;margin-bottom:8px;display:block;animation:idle 2s ease-in-out infinite;}
+  .turn-name{font-family:'Fredoka One',cursive;font-size:2.2rem;color:var(--accent);margin-bottom:6px;}
+  .turn-sub{color:var(--muted);font-size:.85rem;margin-bottom:22px;line-height:1.5;}
+  .wt-card{background:var(--card);border-radius:var(--radius);padding:30px 22px;text-align:center;border:1px solid rgba(255,255,255,.07);box-shadow:var(--shadow);position:relative;overflow:hidden;}
+  .wt-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent3),var(--accent),var(--accent2));}
+  .wt-emoji{font-size:3.5rem;animation:idle 2s ease-in-out infinite;display:block;margin-bottom:10px;}
+  .wt-title{font-family:'Fredoka One',cursive;font-size:1.4rem;color:var(--accent3);margin-bottom:6px;}
+  .wt-sub{color:var(--muted);font-size:.85rem;line-height:1.6;}
+  .live-scores{display:flex;gap:10px;margin-top:18px;justify-content:center;flex-wrap:wrap;}
+  .ls-pill{background:var(--card2);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:10px 18px;text-align:center;min-width:110px;}
+  .ls-pill.active{border-color:var(--accent4);background:rgba(127,255,107,.07);}
+  .ls-nm{font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;}
+  .ls-sc{font-family:'Fredoka One',cursive;font-size:1.8rem;color:var(--accent);}
+  #gameScreen{display:none;}
+  .cpbar{background:var(--card);border-radius:13px;padding:9px 14px;display:flex;align-items:center;gap:10px;margin-bottom:11px;border:1px solid rgba(255,255,255,.06);}
+  .cp-av{font-size:1.5rem;}.cp-nm{font-family:'Fredoka One',cursive;font-size:1.05rem;flex:1;}.cp-sc{font-family:'Fredoka One',cursive;font-size:1.3rem;color:var(--accent);}
+  .stats-bar{display:flex;gap:8px;margin-bottom:11px;}
+  .stat-pill{flex:1;background:var(--card);border-radius:12px;padding:7px 8px;text-align:center;border:1px solid rgba(255,255,255,.06);}
+  .stat-label{font-size:.58rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+  .stat-value{font-family:'Fredoka One',cursive;font-size:1.3rem;line-height:1.1;}
+  .sv-s{color:var(--accent4);}.sv-c{color:var(--accent);}
+  .lbw{background:var(--card);border-radius:12px;padding:9px 15px;margin-bottom:10px;border:1px solid rgba(255,255,255,.06);}
+  .lbt{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;}
+  .lbn{color:var(--accent3);}
+  .pt{height:8px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;}
+  .pf{height:100%;background:linear-gradient(90deg,var(--accent3),var(--accent));border-radius:99px;transition:width .5s cubic-bezier(.22,1,.36,1);position:relative;}
+  .pf::after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:12px;height:12px;background:white;border-radius:50%;box-shadow:0 0 8px var(--accent);}
+  .timer-wrap{display:flex;align-items:center;gap:9px;margin-bottom:12px;}
+  .tt{flex:1;height:7px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;}
+  .tf{height:100%;background:linear-gradient(90deg,var(--accent4),var(--accent));border-radius:99px;transition:width .1s linear,background .3s;}
+  .tf.urgent{background:linear-gradient(90deg,var(--accent2),#ff9f43);}
+  .tn{font-family:'Fredoka One',cursive;font-size:1rem;min-width:28px;color:var(--accent);text-align:right;}
+  .tn.urgent{color:var(--accent2);}
+  .game-card{background:var(--card);border-radius:var(--radius);padding:24px 20px 20px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.07);position:relative;overflow:hidden;}
+  .game-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent3),var(--accent),var(--accent2));}
+  .mascot{position:absolute;top:-16px;right:16px;font-size:2.4rem;animation:idle 2s ease-in-out infinite;filter:drop-shadow(0 4px 12px rgba(0,0,0,.4));user-select:none;}
+  @keyframes idle{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-6px) rotate(3deg);}}
+  .mascot.celebrate{animation:mc .6s cubic-bezier(.36,.07,.19,.97) both;}
+  @keyframes mc{0%{transform:scale(1);}20%{transform:scale(1.4) rotate(15deg);}40%{transform:scale(.9) rotate(-10deg);}60%{transform:scale(1.2) rotate(8deg);}80%{transform:scale(.95) rotate(-4deg);}100%{transform:scale(1) rotate(0);}}
+  .qcnt{text-align:right;font-size:.65rem;font-weight:800;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;}
+  .op-lbl{font-size:.63rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+  .op-disp{font-family:'Fredoka One',cursive;font-size:2.4rem;text-align:center;margin:5px 0 18px;color:white;line-height:1.2;animation:popin .4s cubic-bezier(.36,.07,.19,.97) both;}
+  @keyframes popin{0%{transform:scale(.7);opacity:0;}70%{transform:scale(1.06);}100%{transform:scale(1);opacity:1;}}
+  .opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .opt-btn{background:var(--card2);border:2px solid rgba(255,255,255,.08);border-radius:15px;padding:14px 8px;font-family:'Fredoka One',cursive;font-size:1.5rem;color:white;cursor:pointer;transition:all .15s;}
+  .opt-btn:hover:not(:disabled){border-color:var(--accent3);transform:translateY(-3px);}
+  .opt-btn:disabled{cursor:not-allowed;opacity:.7;}
+  .opt-btn.correct{background:linear-gradient(135deg,#1a4a2e,#1e5c35);border-color:var(--accent4);animation:pcorr .5s ease;}
+  .opt-btn.wrong{background:linear-gradient(135deg,#4a1a1a,#5c1e1e);border-color:var(--accent2);animation:shk .4s ease;}
+  .opt-btn.reveal{background:linear-gradient(135deg,#1a3a4a,#1e4a5c);border-color:var(--accent3);}
+  @keyframes pcorr{0%,100%{transform:scale(1);}50%{transform:scale(1.07);}}
+  @keyframes shk{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-5px);}80%{transform:translateX(5px);}}
+  .feedback{text-align:center;font-size:.87rem;font-weight:800;min-height:28px;margin-top:12px;border-radius:12px;padding:6px 12px;opacity:0;transform:translateY(8px);transition:all .3s;}
+  .feedback.show{opacity:1;transform:translateY(0);}
+  .feedback.ok{background:rgba(127,255,107,.12);color:var(--accent4);border:1px solid rgba(127,255,107,.2);}
+  .feedback.ko{background:rgba(255,107,107,.12);color:#ffb0b0;border:1px solid rgba(255,107,107,.2);}
+  .next-btn{display:none;width:100%;margin-top:11px;background:linear-gradient(135deg,var(--accent3),#4fa8e0);border:none;border-radius:15px;padding:13px;font-family:'Fredoka One',cursive;font-size:1.05rem;color:#051520;cursor:pointer;transition:all .15s;}
+  .next-btn.visible{display:block;animation:popin .3s ease both;}
+  .lb-title{font-family:'Fredoka One',cursive;font-size:1.7rem;text-align:center;color:var(--accent);margin-bottom:4px;}
+  .lb-sub{text-align:center;color:var(--muted);font-size:.78rem;margin-bottom:16px;}
+  .lb-row{display:flex;align-items:center;gap:11px;padding:11px 15px;border-radius:15px;margin-bottom:7px;background:var(--card2);border:1px solid rgba(255,255,255,.06);}
+  .lb-row.r1{background:linear-gradient(135deg,rgba(247,201,72,.15),rgba(255,159,67,.1));border-color:rgba(247,201,72,.3);}
+  .lb-row.r2{background:linear-gradient(135deg,rgba(192,192,192,.12),rgba(160,160,160,.08));border-color:rgba(192,192,192,.25);}
+  .lb-row.r3{background:linear-gradient(135deg,rgba(205,127,50,.12),rgba(180,100,30,.08));border-color:rgba(205,127,50,.25);}
+  .lb-rank{font-family:'Fredoka One',cursive;font-size:1.4rem;min-width:34px;text-align:center;}
+  .lb-av{font-size:1.5rem;}.lb-nm{flex:1;font-weight:800;font-size:.92rem;}.lb-sc{font-family:'Fredoka One',cursive;font-size:1.4rem;color:var(--accent);}
+  .winner-banner{text-align:center;margin-bottom:18px;animation:popin .5s ease both;}
+  .w-emoji{font-size:3.2rem;display:block;margin-bottom:5px;}
+  .w-text{font-family:'Fredoka One',cursive;font-size:1.3rem;color:var(--accent);}
+  .w-name{font-family:'Fredoka One',cursive;font-size:1.9rem;background:linear-gradient(90deg,var(--accent),#ff9f43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .bonus-badge{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);background:linear-gradient(135deg,var(--accent),#ff9f43);color:#1a1000;font-family:'Fredoka One',cursive;font-size:1.3rem;padding:12px 26px;border-radius:99px;z-index:100;pointer-events:none;box-shadow:0 8px 40px rgba(247,201,72,.6);transition:transform .3s cubic-bezier(.36,.07,.19,.97),opacity .3s;opacity:0;}
+  .bonus-badge.show{transform:translate(-50%,-50%) scale(1);opacity:1;}
+  .confetti-piece{position:fixed;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:200;animation:cfall var(--dur) linear forwards;}
+  @keyframes cfall{0%{transform:translateY(0) rotate(0);opacity:1;}100%{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+  .particle{position:fixed;width:7px;height:7px;border-radius:50%;animation:bfly var(--dur,.6s) ease-out forwards;pointer-events:none;z-index:300;}
+  @keyframes bfly{0%{transform:translate(0,0) scale(1);opacity:1;}100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0;}}
+  .fpts{position:fixed;font-family:'Fredoka One',cursive;font-size:1.4rem;color:var(--accent);pointer-events:none;z-index:300;animation:fup 1s ease-out forwards;}
+  @keyframes fup{0%{opacity:1;transform:translateY(0);}100%{opacity:0;transform:translateY(-80px) scale(1.3);}}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:#1a1640;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:11px 22px;font-size:.88rem;font-weight:700;z-index:500;transition:transform .35s cubic-bezier(.22,1,.36,1);pointer-events:none;max-width:92vw;text-align:center;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  .toast.err{border-color:var(--accent2);color:var(--accent2);background:#2a1020;}
+  .toast.inf{border-color:var(--accent3);color:var(--accent3);}
+  .toast.suc{border-color:var(--accent4);color:var(--accent4);}
+  .sec-title{font-family:'Fredoka One',cursive;font-size:1.45rem;color:var(--accent);margin-bottom:14px;text-align:center;}
+  .divider{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--muted);font-size:.75rem;font-weight:700;}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.07);}
+  .spin{display:inline-block;width:16px;height:16px;border:3px solid rgba(0,0,0,.2);border-top-color:#1a0d00;border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;margin-right:7px;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  @media(max-width:400px){.op-disp{font-size:1.9rem;}.opt-btn{font-size:1.3rem;padding:12px 6px;}}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="bonus-badge" id="bonusBadge"></div>
+<div class="toast" id="toast"></div>
+<div class="wrapper">
+
+  <div class="game-header">
+    <div class="logo">MathStar ⭐</div>
+    <div class="tagline">CETIS 68</div>
+  </div>
+
+  <div class="cel-banner">
+    <div class="cel-title">🎉 ¡Feliz Día de las Matemáticas! 🎉</div>
+    <div class="students-grid">
+      <span class="student-chip">Amado Sanchez Maria Paula</span>
+      <span class="student-chip">Felix Martinez Carla Milagros</span>
+      <span class="student-chip">Solorzano Garcia Danna Michelle</span>
+      <span class="student-chip" style="background:rgba(247,201,72,.12);border-color:rgba(247,201,72,.3);color:var(--accent)">📚 4AMP</span>
+    </div>
+  </div>
+
+  <!-- SOLO SETUP (now the starting screen) -->
+
+  <!-- WAITING ROOM -->
+  <div class="screen" id="sWait">
+    <div class="card">
+      <div class="sec-title">⏳ Sala de Espera</div>
+      <div class="room-code-box">
+        <div class="rc-label">Código — comparte con tus amigos</div>
+        <div class="rc-code" id="dispCode">----</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+        <span class="pulse-dot"></span>
+        <span style="font-size:.8rem;color:var(--muted);font-weight:700" id="waitStatus">Esperando jugadores...</span>
+      </div>
+      <div class="wp-list" id="waitPlayers"></div>
+      <button class="btn btn-primary" id="btnStart" onclick="hostStart()" style="display:none" disabled>🎮 Iniciar Partida</button>
+      <button class="btn btn-ghost" style="margin-top:8px" onclick="leaveRoom()">← Salir</button>
+    </div>
+  </div>
+
+  <!-- WAITING MY TURN -->
+  <div class="screen" id="sWaitTurn">
+    <div class="wt-card">
+      <span class="wt-emoji" id="wtEmoji">⏳</span>
+      <div class="wt-title" id="wtTitle">Esperando...</div>
+      <div class="wt-sub">¡Prepárate, tu turno llega pronto! 🎯</div>
+      <div class="live-scores" id="liveScores"></div>
+    </div>
+  </div>
+
+  <!-- SOLO SETUP -->
+  <div class="screen active" id="sSolo">
+    <div class="card">
+      <div class="sec-title">👥 Registro de Jugadores</div>
+      <div class="wp-list" id="soloList"></div>
+      <div style="display:flex;gap:8px;margin-bottom:4px;">
+        <input class="text-input" id="soloInp" style="margin-bottom:0;flex:1" type="text"
+          placeholder="Nombre del jugador..." maxlength="24"
+          onkeydown="if(event.key==='Enter')addSolo()">
+        <button class="btn btn-secondary" style="width:auto;padding:0 16px;margin-top:0" onclick="addSolo()">➕</button>
+      </div>
+      <button class="btn btn-primary" id="btnSoloStart" onclick="startSolo()" disabled style="margin-top:12px">🎮 Iniciar Partida</button>
+    </div>
+  </div>
+
+  <!-- TURN TRANSITION -->
+  <div class="screen" id="sTurn">
+    <div class="turn-card">
+      <span class="turn-big-av" id="turnAv">🦊</span>
+      <div style="font-size:.68rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Es el turno de</div>
+      <div class="turn-name" id="turnNm">—</div>
+      <div class="turn-sub" id="turnSb">¡12 preguntas te esperan!</div>
+      <button class="btn btn-primary" style="max-width:280px;margin:0 auto" onclick="beginTurn()">¡Estoy listo! 🎯</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen">
+    <div class="cpbar">
+      <div class="cp-av" id="cpAv">🦊</div>
+      <div class="cp-nm" id="cpNm">Jugador</div>
+      <div style="text-align:right"><div class="stat-label">Puntos</div><div class="cp-sc" id="cpSc">0</div></div>
+    </div>
+    <div class="stats-bar">
+      <div class="stat-pill"><div class="stat-label">Racha 🔥</div><div class="stat-value sv-s" id="svS">0</div></div>
+      <div class="stat-pill"><div class="stat-label">✅ Correctas</div><div class="stat-value sv-c" id="svC">0</div></div>
+      <div class="stat-pill"><div class="stat-label">Tema</div><div class="stat-value" style="color:var(--accent3);font-size:.9rem" id="svL">—</div></div>
+    </div>
+    <div class="lbw">
+      <div class="lbt"><span class="lbn" id="lbNm">➕➖ Sumas y Restas</span><span id="lbPr">0/4</span></div>
+      <div class="pt"><div class="pf" id="lbFl" style="width:0%"></div></div>
+    </div>
+    <div class="timer-wrap">
+      <span style="font-size:.72rem;font-weight:800;color:var(--muted)">⏱</span>
+      <div class="tt"><div class="tf" id="timerFill" style="width:100%"></div></div>
+      <span class="tn" id="timerNum">20</span>
+    </div>
+    <div class="game-card">
+      <div class="mascot" id="mascot">🦊</div>
+      <div class="qcnt" id="qCnt">Pregunta 1 / 12</div>
+      <div class="op-lbl">Resuelve:</div>
+      <div class="op-disp" id="opDisp">…</div>
+      <div class="opts-grid" id="optsGrid"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="nextBtn">Siguiente ➜</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="screen" id="sLB">
+    <div class="card">
+      <div class="winner-banner" id="winBanner"></div>
+      <div class="lb-title">🏆 Resultados</div>
+      <div class="lb-sub">CETIS 68 · 4AMP</div>
+      <div id="lbList"></div>
+      <button class="btn btn-primary" style="margin-top:14px" onclick="resetAll()">🔄 Nuevo juego</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  ABLY — Realtime messaging (free tier: 6M msgs/month)
+//  API key below is a demo key with public channel access
+// ═══════════════════════════════════════════════════════
+// We use Ably's REST publish + subscribe model:
+// Each room = a channel named "mathstar-XXXX"
+// Messages carry the game state
+
+let ablyClient = null;
+let roomChannel = null;
+
+function initAbly(onDone){
+  // Use Ably's demo/anonymous token endpoint to get a short-lived token
+  // This avoids hardcoding a private key
+  ablyClient = new Ably.Realtime({
+    key: 'REPLACE_WITH_KEY', // placeholder — see below
+    echoMessages: false
+  });
+  ablyClient.connection.on('connected', ()=>{ if(onDone) onDone(); });
+  ablyClient.connection.on('failed', ()=>{
+    toast('No se pudo conectar. Verifica tu internet 🌐','err');
+  });
+}
+
+// ─── Since we cannot hardcode a private Ably key here safely,
+//     we use a lightweight alternative: Supabase Realtime anonymous channel
+//     which supports pub/sub with no auth on public channels.
+//     BUT — the most reliable zero-config option is to use the
+//     "party" library or just implement our own via a free Echo server.
+//
+//     FINAL DECISION: Use https://piesocket.com free WebSocket cloud
+//     which requires zero auth and works from any browser.
+// ───────────────────────────────────────────────────────
+
+// ═══════════════════════════════════════════════════════
+//  WEBSOCKET via PieSocket (free, no auth, CORS-free)
+//  Each room = unique channel ID based on room code
+// ═══════════════════════════════════════════════════════
+const PIESOCKET_API_KEY = 'oCRPTCQnlIv6kMLkHFWYHdJSwVVmJpFp'; // free public key
+const PIESOCKET_CLUSTER = 'demo';
+
+let ws = null;
+let wsReady = false;
+let msgQueue = [];
+let myClientId = Math.random().toString(36).slice(2);
+
+function wsConnect(channelId, onMessage, onOpen){
+  if(ws){ try{ws.close();}catch(e){} }
+  wsReady = false; msgQueue = [];
+  const url = `wss://${PIESOCKET_CLUSTER}.piesocket.com/v3/${channelId}?api_key=${PIESOCKET_API_KEY}&notify_self=0`;
+  ws = new WebSocket(url);
+  ws.onopen = ()=>{
+    wsReady = true;
+    msgQueue.forEach(m=>ws.send(m));
+    msgQueue = [];
+    if(onOpen) onOpen();
+  };
+  ws.onmessage = e=>{
+    try{
+      const data = JSON.parse(e.data);
+      // Ignore our own messages (PieSocket echoes by default)
+      if(data._from === myClientId) return;
+      if(onMessage) onMessage(data);
+    }catch(ex){}
+  };
+  ws.onerror = ()=>{ toast('Error de conexión 🌐','err'); };
+  ws.onclose = ()=>{ wsReady = false; };
+}
+
+function wsSend(data){
+  const msg = JSON.stringify({...data, _from: myClientId});
+  if(wsReady && ws && ws.readyState===1) ws.send(msg);
+  else msgQueue.push(msg);
+}
+
+function wsClose(){
+  if(ws){ try{ws.close();}catch(e){} ws=null; }
+  wsReady=false; msgQueue=[];
+}
+
+// Channel ID = "mathstar68-" + roomCode (all lowercase)
+function roomChannel_(code){ return `mathstar68${code.toLowerCase()}`; }
+
+// ═══════════════════════════════════════════════════════
+//  AUDIO
+// ═══════════════════════════════════════════════════════
+const AC=window.AudioContext||window.webkitAudioContext;let ac;
+function getAC(){if(!ac)ac=new AC();return ac;}
+function tone(f,t='sine',d=.15,v=.25,dl=0){try{const ctx=getAC(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type=t;o.frequency.setValueAtTime(f,ctx.currentTime+dl);g.gain.setValueAtTime(v,ctx.currentTime+dl);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dl+d);o.start(ctx.currentTime+dl);o.stop(ctx.currentTime+dl+d);}catch(e){}}
+function sfxOk(){tone(523,'sine',.12);tone(659,'sine',.12,.25,.1);tone(784,'sine',.18,.25,.2);}
+function sfxFail(){tone(200,'sawtooth',.15,.2);tone(150,'sawtooth',.15,.2,.12);}
+function sfxBonus(){[523,659,784,1047].forEach((f,i)=>tone(f,'triangle',.15,.3,i*.08));}
+function sfxTick(){tone(800,'sine',.04,.05);}
+function sfxTime(){tone(180,'sawtooth',.3,.3);}
+
+// ═══════════════════════════════════════════════════════
+//  STARS
+// ═══════════════════════════════════════════════════════
+(function(){const c=document.getElementById('stars');for(let i=0;i<80;i++){const s=document.createElement('div');s.className='star';const z=Math.random()*3+1;s.style.cssText=`width:${z}px;height:${z}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--dur:${2+Math.random()*4}s;--op:${.3+Math.random()*.7};animation-delay:${Math.random()*4}s`;c.appendChild(s);}})();
+
+// ═══════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function shuffle(a){return[...a].sort(()=>Math.random()-.5);}
+function fmt(n){return Number.isInteger(n)?String(n):parseFloat(n.toFixed(2)).toString();}
+let _tt=null;
+function toast(msg,type='inf',dur=3000){
+  const t=document.getElementById('toast');t.innerHTML=msg;t.className=`toast show ${type}`;
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),dur);
+}
+function showScreen(id){
+  ['sWait','sWaitTurn','sSolo','sTurn','sLB'].forEach(s=>{
+    document.getElementById(s).classList.toggle('active',s===id);
+  });
+  document.getElementById('gameScreen').style.display=id==='game'?'block':'none';
+}
+function setBusy(id,busy,label){
+  const b=document.getElementById(id);if(!b)return;
+  b.disabled=busy;
+  b.innerHTML=busy?`<span class="spin"></span>${label}`:(label||b.innerHTML);
+}
+
+// ═══════════════════════════════════════════════════════
+//  CONSTANTS
+// ═══════════════════════════════════════════════════════
+const AVATARS=['🦊','🐸','🐼','🦁','🤖','🐙','🦄','🐯','🦅','🐲'];
+const OK_MSGS=['¡Correcto! 🎉','¡Excelente! ⭐','¡Muy bien! 🚀','¡Perfecto! 💯','¡Increíble! 🔥','¡Eso es! 🌟','¡Brillante! 💡'];
+const LV=['➕➖ Sumas y Restas','✖️ Multiplicaciones','➗ Divisiones'];
+const TOTAL_Q=12;
+
+// ═══════════════════════════════════════════════════════
+//  QUESTIONS
+// ═══════════════════════════════════════════════════════
+function makeOpts(ans){
+  const s=new Set([ans]);let t=0;
+  while(s.size<4&&t++<120){const d=rand(1,Math.max(3,Math.floor(Math.abs(ans)*.3)||3));const w=ans+(Math.random()<.5?1:-1)*d;if(w!==ans&&w>=0)s.add(w);}
+  return shuffle([...s]);
+}
+function genQ(qi){
+  const lv=qi<4?0:qi<8?1:2;let text,ans;
+  if(lv===0){if(Math.random()<.5){const a=rand(5,50),b=rand(5,50);ans=a+b;text=`${a} + ${b} = ?`;}else{const a=rand(10,60),b=rand(1,a);ans=a-b;text=`${a} − ${b} = ?`;}}
+  else if(lv===1){const a=rand(2,12),b=rand(2,12);ans=a*b;text=`${a} × ${b} = ?`;}
+  else{const b=rand(2,12),r=rand(2,12);ans=r;text=`${b*r} ÷ ${b} = ?`;}
+  return{text,ans,opts:makeOpts(ans),lv};
+}
+
+// ═══════════════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════════════
+let mode='',myName='',myAv='',myRole='',roomCode='';
+let players=[],soloP=[],curPIdx=0,qNum=0,answered=false,curAns=0;
+let timerInt=null,tLeft=20;
+
+// ═══════════════════════════════════════════════════════
+//  ONLINE MESSAGE HANDLER
+// ═══════════════════════════════════════════════════════
+function handleMsg(msg){
+  switch(msg.type){
+    case 'join':
+      if(myRole!=='host') return;
+      // A guest joined — add them if not already in list
+      if(!players.find(p=>p.id===msg.id)){
+        players.push({id:msg.id,name:msg.name,av:msg.av,role:'guest',score:0,streak:0,correct:0,done:false});
+      }
+      renderWaitPlayers();
+      document.getElementById('waitStatus').textContent=`${players.length} jugadores ✅`;
+      document.getElementById('btnStart').disabled=false;
+      // Send current state back to all
+      wsSend({type:'state',players,roomCode});
+      break;
+
+    case 'state':
+      if(myRole!=='guest') return;
+      players=msg.players;
+      renderWaitPlayers();
+      document.getElementById('waitStatus').textContent=`Conectado ✅ Espera al host`;
+      document.getElementById('btnStart').style.display='none';
+      showScreen('sWait');
+      setBusy('btnJoin',false,'Unirse 🚀');
+      break;
+
+    case 'start':
+      if(myRole!=='guest') return;
+      players=msg.players; curPIdx=0; qNum=0; mode='online';
+      // Guest goes second
+      showWaitTurn(0);
+      break;
+
+    case 'turnDone':
+      // Sync score of player who just finished
+      {const p=players.find(p=>p.id===msg.id);if(p){p.score=msg.score;p.correct=msg.correct;p.done=true;}}
+      renderLiveScores(msg.nextIdx);
+      const myId=players.findIndex(p=>p.name===myName&&p.av===myAv);
+      if(msg.gameOver){ showLeaderboard(); }
+      else if(msg.nextIdx===myId){
+        curPIdx=myId;qNum=0;
+        players[myId].score=0;players[myId].streak=0;players[myId].correct=0;
+        showTurnTrans();
+      }
+      break;
+
+    case 'scoreUpdate':
+      {const p=players.find(p=>p.id===msg.id);if(p) p.score=msg.score;}
+      renderLiveScores(players.findIndex(p=>p.id===msg.id));
+      break;
+
+    case 'gameOver':
+      msg.players.forEach(rp=>{const lp=players.find(p=>p.id===rp.id);if(lp){lp.score=rp.score;lp.correct=rp.correct;}});
+      showLeaderboard();
+      break;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  CREATE ROOM
+// ═══════════════════════════════════════════════════════
+function genCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=c[rand(0,c.length-1)];return s;}
+
+function createRoom(){
+  const name=document.getElementById('hostName').value.trim();
+  if(!name){toast('Escribe tu nombre 😊','err');return;}
+  myName=name; myAv=AVATARS[rand(0,AVATARS.length-1)]; myRole='host';
+  roomCode=genCode();
+  const myId=myClientId;
+
+  setBusy('btnCreate',true,'Creando sala...');
+  players=[{id:myId,name:myName,av:myAv,role:'host',score:0,streak:0,correct:0,done:false}];
+
+  wsConnect(
+    roomChannel_(roomCode),
+    handleMsg,
+    ()=>{
+      // Connected!
+      document.getElementById('dispCode').textContent=roomCode;
+      document.getElementById('btnStart').style.display='block';
+      document.getElementById('btnStart').disabled=true;
+      renderWaitPlayers();
+      document.getElementById('waitStatus').textContent='Esperando que alguien se una...';
+      showScreen('sWait');
+      setBusy('btnCreate',false,'Crear sala ✨');
+    }
+  );
+
+  // Timeout if can't connect in 8s
+  setTimeout(()=>{
+    if(!wsReady){
+      setBusy('btnCreate',false,'Crear sala ✨');
+      toast('No se pudo conectar. Verifica tu WiFi 🌐','err');
+    }
+  },8000);
+}
+
+// ═══════════════════════════════════════════════════════
+//  JOIN ROOM
+// ═══════════════════════════════════════════════════════
+function joinRoom(){
+  const name=document.getElementById('guestName').value.trim();
+  const code=document.getElementById('joinCode').value.trim().toUpperCase();
+  if(!name){toast('Escribe tu nombre 😊','err');return;}
+  if(code.length!==4){toast('El código debe tener 4 letras','err');return;}
+  myName=name; myAv=AVATARS[1]; myRole='guest'; roomCode=code;
+
+  setBusy('btnJoin',true,'Conectando...');
+
+  wsConnect(
+    roomChannel_(code),
+    handleMsg,
+    ()=>{
+      // Announce ourselves to the host
+      wsSend({type:'join', id:myClientId, name:myName, av:myAv});
+      document.getElementById('dispCode').textContent=roomCode;
+      // Wait for 'state' message from host — show interim screen
+      document.getElementById('waitStatus').textContent='Conectando con el host...';
+      document.getElementById('btnStart').style.display='none';
+      renderWaitPlayers();
+      showScreen('sWait');
+    }
+  );
+
+  setTimeout(()=>{
+    if(!wsReady){
+      setBusy('btnJoin',false,'Unirse 🚀');
+      toast('No se pudo conectar. Verifica el código y tu WiFi 🌐','err');
+    }
+  },8000);
+}
+
+function hostStart(){
+  mode='online'; curPIdx=0; qNum=0;
+  wsSend({type:'start', players});
+  showTurnTrans();
+}
+
+function leaveRoom(){
+  wsClose();
+  roomCode=''; myName=''; myRole='';
+  showScreen('sLobby');
+}
+
+// ═══════════════════════════════════════════════════════
+//  SOLO
+// ═══════════════════════════════════════════════════════
+function showSolo(){soloP=[];document.getElementById('soloList').innerHTML='';document.getElementById('btnSoloStart').disabled=true;showScreen('sSolo');}
+function addSolo(){
+  const inp=document.getElementById('soloInp'),name=inp.value.trim();
+  if(!name||soloP.length>=6)return;
+  if(soloP.find(p=>p.name.toLowerCase()===name.toLowerCase())){inp.value='';return;}
+  soloP.push({name,av:AVATARS[soloP.length%AVATARS.length],score:0,streak:0,correct:0});
+  inp.value='';renderSoloList();
+  document.getElementById('btnSoloStart').disabled=soloP.length<2;
+}
+function removeSoloP(i){soloP.splice(i,1);renderSoloList();document.getElementById('btnSoloStart').disabled=soloP.length<2;}
+function renderSoloList(){
+  const l=document.getElementById('soloList');l.innerHTML='';
+  soloP.forEach((p,i)=>{const r=document.createElement('div');r.className='wp-row';r.innerHTML=`<span class="wp-av">${p.av}</span><span class="wp-nm">${p.name}</span><button style="background:none;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:3px 8px;color:var(--muted);cursor:pointer;font-size:.8rem" onclick="removeSoloP(${i})">✕</button>`;l.appendChild(r);});
+}
+function startSolo(){
+  mode='solo';
+  players=soloP.map(p=>({...p,id:Math.random().toString(36).slice(2),score:0,streak:0,correct:0,done:false}));
+  curPIdx=0;qNum=0;showTurnTrans();
+}
+
+// ═══════════════════════════════════════════════════════
+//  WAITING ROOM RENDER
+// ═══════════════════════════════════════════════════════
+function renderWaitPlayers(){
+  const el=document.getElementById('waitPlayers');el.innerHTML='';
+  players.forEach(p=>{
+    const r=document.createElement('div');r.className='wp-row';
+    const me=p.name===myName&&p.av===myAv;
+    r.innerHTML=`<span class="wp-av">${p.av}</span><span class="wp-nm">${p.name}${me?' (tú)':''}</span><span class="wp-badge ${p.role}">${p.role==='host'?'Host':'Invitado'}</span>`;
+    el.appendChild(r);
+  });
+}
+function showWaitTurn(activeIdx){
+  const a=players[activeIdx]||{av:'⏳',name:'...'};
+  document.getElementById('wtEmoji').textContent=a.av;
+  document.getElementById('wtTitle').textContent=`Turno de ${a.name}`;
+  renderLiveScores(activeIdx);showScreen('sWaitTurn');
+}
+function renderLiveScores(activeIdx){
+  const el=document.getElementById('liveScores');el.innerHTML='';
+  players.forEach((p,i)=>{
+    const d=document.createElement('div');d.className='ls-pill'+(i===activeIdx?' active':'');
+    d.innerHTML=`<div class="ls-nm">${p.av} ${p.name}</div><div class="ls-sc">${p.score}</div>`;
+    el.appendChild(d);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  TURN TRANSITION
+// ═══════════════════════════════════════════════════════
+function showTurnTrans(){
+  const p=players[curPIdx];
+  document.getElementById('turnAv').textContent=p.av;
+  document.getElementById('turnNm').textContent=p.name;
+  const isMe=mode==='online'&&p.name===myName&&p.av===myAv;
+  document.getElementById('turnSb').textContent=isMe?'¡Es tu turno! 12 preguntas 🎯':`Turno ${curPIdx+1} de ${players.length}`;
+  showScreen('sTurn');
+}
+function beginTurn(){
+  const p=players[curPIdx];
+  p.score=0;p.streak=0;p.correct=0;p.done=false;qNum=0;
+  document.getElementById('cpAv').textContent=p.av;
+  document.getElementById('cpNm').textContent=p.name+(mode==='online'?' (tú)':'');
+  document.getElementById('mascot').textContent=p.av;
+  updUI();showScreen('game');renderQ();
+}
+
+// ═══════════════════════════════════════════════════════
+//  GAME
+// ═══════════════════════════════════════════════════════
+function updUI(){
+  const p=players[curPIdx];
+  document.getElementById('cpSc').textContent=p.score;
+  document.getElementById('svS').textContent=p.streak;
+  document.getElementById('svC').textContent=p.correct;
+  const lv=qNum<4?0:qNum<8?1:2;
+  document.getElementById('svL').textContent=`Nv.${lv+1}`;
+  document.getElementById('lbNm').textContent=LV[lv];
+  const qi=qNum%4,pct=(qi/4)*100;
+  document.getElementById('lbFl').style.width=pct+'%';
+  document.getElementById('lbPr').textContent=`${qi}/4`;
+  document.getElementById('qCnt').textContent=`Pregunta ${qNum+1} / ${TOTAL_Q}`;
+}
+function renderQ(){
+  answered=false;
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('nextBtn').classList.remove('visible');
+  updUI();
+  const q=genQ(qNum);curAns=q.ans;
+  const op=document.getElementById('opDisp');
+  op.textContent=q.text;op.style.animation='none';op.offsetHeight;op.style.animation='';
+  const grid=document.getElementById('optsGrid');grid.innerHTML='';
+  q.opts.forEach(opt=>{
+    const b=document.createElement('button');b.className='opt-btn';
+    b.textContent=fmt(opt);b.onclick=()=>handleAns(opt,b);
+    grid.appendChild(b);
+  });
+  startTimer();
+}
+function handleAns(chosen,btn){
+  if(answered)return;answered=true;stopTimer();
+  const p=players[curPIdx];
+  const ok=parseFloat(fmt(chosen))===parseFloat(fmt(curAns));
+  document.querySelectorAll('.opt-btn').forEach(b=>{b.disabled=true;if(parseFloat(b.textContent)===parseFloat(fmt(curAns)))b.classList.add(ok?'correct':'reveal');});
+  if(ok){
+    btn.classList.add('correct');p.streak++;p.correct++;
+    const bonus=p.streak>=5?5:p.streak>=3?2:0,pts=10+bonus*5;p.score+=pts;
+    sfxOk();
+    const r=btn.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);floatPts(pts,r.left+r.width/2,r.top);
+    if(p.streak>=5&&p.streak%5===0){showBonus(`🔥 ¡RACHA x${p.streak}! +${bonus*5}`);confetti(20);sfxBonus();}
+    else if(p.streak>=3) showBonus(`⚡ ¡RACHA ${p.streak}!`);
+    const m=document.getElementById('mascot');m.classList.remove('celebrate');m.offsetHeight;m.classList.add('celebrate');
+    setFB(OK_MSGS[rand(0,OK_MSGS.length-1)]+(pts>10?` (+${pts} pts 🔥)`:''));
+    if(mode==='online') wsSend({type:'scoreUpdate',id:p.id,score:p.score});
+  }else{
+    btn.classList.add('wrong');p.streak=0;sfxFail();
+    setFB(`La respuesta era ${fmt(curAns)} 📖`,false);
+  }
+  updUI();
+  const nb=document.getElementById('nextBtn');
+  const last=qNum+1>=TOTAL_Q;
+  if(mode==='online') nb.textContent=last?'✅ Terminar mi turno':'Siguiente ➜';
+  else{const lp=curPIdx+1>=players.length;nb.textContent=last?(lp?'🏆 Ver Resultados':`Turno de ${players[curPIdx+1].name} ➜`):'Siguiente ➜';}
+  nb.onclick=advQ;nb.classList.add('visible');
+}
+function timeOut(){
+  answered=true;
+  const p=players[curPIdx];p.streak=0;
+  document.querySelectorAll('.opt-btn').forEach(b=>{b.disabled=true;if(parseFloat(b.textContent)===parseFloat(fmt(curAns)))b.classList.add('reveal');});
+  sfxTime();updUI();setFB(`⏰ ¡Tiempo! Era ${fmt(curAns)}`,false);
+  const nb=document.getElementById('nextBtn');
+  const last=qNum+1>=TOTAL_Q;
+  if(mode==='online') nb.textContent=last?'✅ Terminar mi turno':'Siguiente ➜';
+  else{const lp=curPIdx+1>=players.length;nb.textContent=last?(lp?'🏆 Ver Resultados':`Turno de ${players[curPIdx+1].name} ➜`):'Siguiente ➜';}
+  nb.onclick=advQ;nb.classList.add('visible');
+}
+function advQ(){
+  qNum++;
+  if(qNum>=TOTAL_Q){
+    players[curPIdx].done=true;stopTimer();
+    if(mode==='online'){
+      const myId=players.findIndex(p=>p.name===myName&&p.av===myAv);
+      const nextIdx=myId+1;
+      const gameOver=nextIdx>=players.length;
+      if(gameOver){
+        wsSend({type:'gameOver',players});
+        showLeaderboard();
+      } else {
+        wsSend({type:'turnDone',id:players[myId].id,score:players[myId].score,correct:players[myId].correct,nextIdx,gameOver:false});
+        showWaitTurn(nextIdx);
+      }
+    } else {
+      curPIdx++;
+      if(curPIdx>=players.length) showLeaderboard();
+      else showTurnTrans();
+    }
+  } else renderQ();
+}
+
+// ═══════════════════════════════════════════════════════
+//  TIMER
+// ═══════════════════════════════════════════════════════
+function startTimer(){clearInterval(timerInt);tLeft=20;updTimer();timerInt=setInterval(()=>{tLeft--;updTimer();if(tLeft<=5&&tLeft>0)sfxTick();if(tLeft<=0){clearInterval(timerInt);timeOut();}},1000);}
+function stopTimer(){clearInterval(timerInt);}
+function updTimer(){const p=(tLeft/20)*100;document.getElementById('timerFill').style.width=p+'%';document.getElementById('timerFill').className='tf'+(tLeft<=5?' urgent':'');document.getElementById('timerNum').textContent=tLeft;document.getElementById('timerNum').className='tn'+(tLeft<=5?' urgent':'');}
+
+// ═══════════════════════════════════════════════════════
+//  LEADERBOARD
+// ═══════════════════════════════════════════════════════
+function showLeaderboard(){
+  stopTimer();
+  const s=[...players].sort((a,b)=>b.score-a.score);
+  const M=['🥇','🥈','🥉'],R=['r1','r2','r3'];
+  const w=s[0];const tie=s.filter(p=>p.score===w.score).length>1;
+  document.getElementById('winBanner').innerHTML=tie?`<span class="w-emoji">🤝</span><div class="w-text">¡Empate épico!</div>`:`<span class="w-emoji">🎊</span><div class="w-text">¡Ganador!</div><div class="w-name">${w.name}</div>`;
+  const l=document.getElementById('lbList');l.innerHTML='';
+  s.forEach((p,i)=>{const r=document.createElement('div');r.className='lb-row '+(R[i]||'');r.innerHTML=`<span class="lb-rank">${M[i]||i+1}</span><span class="lb-av">${p.av}</span><div class="lb-nm">${p.name}<br><span style="font-size:.68rem;color:var(--muted);font-weight:600">${p.correct}/${TOTAL_Q} correctas</span></div><span class="lb-sc">${p.score}</span>`;l.appendChild(r);});
+  showScreen('sLB');confetti(80);sfxBonus();
+}
+function resetAll(){
+  clearInterval(timerInt);wsClose();
+  players=[];soloP=[];curPIdx=0;qNum=0;
+  mode='';myName='';myRole='';roomCode='';
+  document.getElementById('soloList').innerHTML='';
+  document.getElementById('btnSoloStart').disabled=true;
+  showScreen('sSolo');
+}
+
+// ═══════════════════════════════════════════════════════
+//  VFX
+// ═══════════════════════════════════════════════════════
+function setFB(msg,ok=true){const f=document.getElementById('feedback');f.textContent=msg;f.className='feedback show '+(ok?'ok':'ko');}
+function showBonus(msg){const e=document.getElementById('bonusBadge');e.textContent=msg;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800);}
+function confetti(n=40){for(let i=0;i<n;i++){const e=document.createElement('div');e.className='confetti-piece';const C=['#f7c948','#ff6b6b','#6bcbff','#7fff6b','#ff9f43','#c56bff'];e.style.cssText=`left:${rand(5,95)}vw;top:-10px;background:${C[rand(0,C.length-1)]};--dur:${.8+Math.random()*1.2}s;animation-delay:${Math.random()*.4}s`;document.body.appendChild(e);setTimeout(()=>e.remove(),2200);}}
+function burst(x,y){const C=['#f7c948','#ff6b6b','#6bcbff','#7fff6b'];for(let i=0;i<12;i++){const p=document.createElement('div');p.className='particle';const a=(i/12)*360,d=rand(40,90);p.style.cssText=`left:${x}px;top:${y}px;background:${C[rand(0,C.length-1)]};--dur:${.4+Math.random()*.3}s;--tx:${Math.cos(a*Math.PI/180)*d}px;--ty:${Math.sin(a*Math.PI/180)*d}px`;document.body.appendChild(p);setTimeout(()=>p.remove(),800);}}
+function floatPts(pts,x,y){const e=document.createElement('div');e.className='fpts';e.textContent=`+${pts}`;e.style.cssText=`left:${x-20}px;top:${y-20}px`;document.body.appendChild(e);setTimeout(()=>e.remove(),1000);}
+</script>
+</body>
+</html>
